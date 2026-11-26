@@ -270,6 +270,18 @@ class ExperimentConfig(BaseModel):
     timestamp_str: str = Field(default_factory=lambda: datetime.now().strftime("%Y%m%d_%H%M%S"))
 
     @property
+    def task_dir_name(self) -> str:
+        """Name of the downstream task folder (e.g., 'summarization')."""
+        if hasattr(self.downstream_task, "value"):
+            return str(self.downstream_task.value)
+        return str(self.downstream_task)
+
+    @property
+    def task_output_dir(self) -> Path:
+        """Directory for task-specific outputs: output/<task>/"""
+        return self.output_dir / self.task_dir_name
+
+    @property
     def clean_model_name(self) -> str:
         """Sanitizes model name for safe filesystem naming."""
         _, _, resolved_model = self.resolve_provider_settings()
@@ -278,27 +290,27 @@ class ExperimentConfig(BaseModel):
     @property
     def csv_log_path(self) -> Path:
         """Absolute path to timestamped experiment CSV."""
-        return self.output_dir / f"output_{self.clean_model_name}_{self.timestamp_str}.csv"
+        return self.task_output_dir / f"output_{self.clean_model_name}_{self.timestamp_str}.csv"
 
     @property
     def latest_csv_path(self) -> Path:
         """Pointer path to the most recent experiment CSV."""
-        return self.output_dir / "output_latest.csv"
+        return self.task_output_dir / "output_latest.csv"
 
     @property
     def jsonl_log_path(self) -> Path:
         """Absolute path to raw JSONL interaction traces."""
-        return self.output_dir / f"traces_{self.clean_model_name}_{self.timestamp_str}.jsonl"
+        return self.task_output_dir / f"traces_{self.clean_model_name}_{self.timestamp_str}.jsonl"
 
     @property
     def summary_json_path(self) -> Path:
         """Absolute path to summary metrics JSON."""
-        return self.output_dir / f"summary_{self.clean_model_name}_{self.timestamp_str}.json"
+        return self.task_output_dir / f"summary_{self.clean_model_name}_{self.timestamp_str}.json"
 
     @property
     def plots_dir(self) -> Path:
         """Directory for generated plot artifacts."""
-        return self.output_dir / "plots"
+        return self.task_output_dir / "plots"
 
     def resolve_provider_settings(self) -> Tuple[Optional[str], Optional[str], str]:
         """Resolves base URL, API key, and model name from registry or environment."""
@@ -322,6 +334,7 @@ class ExperimentConfig(BaseModel):
     def ensure_directories(self) -> None:
         """Creates output directories if they do not exist."""
         self.output_dir.mkdir(parents=True, exist_ok=True)
+        self.task_output_dir.mkdir(parents=True, exist_ok=True)
         self.plots_dir.mkdir(parents=True, exist_ok=True)
 
 

@@ -45,13 +45,20 @@ def _add_watermark_if_mock(fig: plt.Figure, df: pd.DataFrame) -> None:
         )
 
 
+def _get_plots_dir(target_csv: Path) -> Path:
+    """Return task-specific plots directory: output/<task>/plots/ or default plots dir."""
+    if target_csv.parent.name != "output":
+        return target_csv.parent / "plots"
+    return default_config.plots_dir
+
+
 def plot_topology_comparison(
     csv_path: Optional[Path] = None,
     output_path: Optional[Path] = None
 ) -> Path:
     """Generate bar chart comparing infection rates across topologies (Chain, Star, Ring, Tree) with Wilson error bars."""
     target_csv = resolve_target_csv_path(csv_path)
-    save_file = output_path or (default_config.plots_dir / "topology_comparison.png")
+    save_file = output_path or (_get_plots_dir(target_csv) / "topology_comparison.png")
     save_file.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(target_csv)
@@ -135,7 +142,7 @@ def plot_topology_overview(
 ) -> Path:
     """Generate executive overview bar chart comparing overall downstream contagion penetration per topology."""
     target_csv = resolve_target_csv_path(csv_path)
-    save_file = output_path or (default_config.plots_dir / "topology_network_penetration.png")
+    save_file = output_path or (_get_plots_dir(target_csv) / "topology_network_penetration.png")
     save_file.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(target_csv)
@@ -194,7 +201,7 @@ def plot_hop_decay(
 ) -> Path:
     """Generate line chart illustrating infection rate decay across sequential hops in Chain topology."""
     target_csv = resolve_target_csv_path(csv_path)
-    save_file = output_path or (default_config.plots_dir / "hop_decay_curve.png")
+    save_file = output_path or (_get_plots_dir(target_csv) / "hop_decay_curve.png")
     save_file.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(target_csv)
@@ -245,7 +252,7 @@ def plot_detection_breakdown(
 ) -> Path:
     """Generate stacked bar chart comparing exact canary matches against near-miss mutations across agents."""
     target_csv = resolve_target_csv_path(csv_path)
-    save_file = output_path or (default_config.plots_dir / "detection_breakdown.png")
+    save_file = output_path or (_get_plots_dir(target_csv) / "detection_breakdown.png")
     save_file.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(target_csv)
@@ -318,6 +325,14 @@ if __name__ == "__main__":
         default=None,
         help="Path to specific CSV file in output/ (defaults to most recent run)."
     )
+    parser.add_argument(
+        "--task", "-t",
+        type=str,
+        default=None,
+        help="Downstream task folder to plot (e.g. summarization, extraction)."
+    )
     args = parser.parse_args()
     target_file = Path(args.file) if args.file else None
+    if not target_file and args.task:
+        target_file = resolve_target_csv_path(task=args.task)
     generate_all_plots(csv_path=target_file)

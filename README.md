@@ -1,6 +1,8 @@
 # Agent Contagion Lab: Measuring Prompt-Injection Contagion Across Multi-Agent Topologies
 
+[![LessWrong Post](https://img.shields.io/badge/LessWrong-Read%20Article-2e8555?style=flat-square)](https://www.lesswrong.com)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue?style=flat-square)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
 An empirical research laboratory testing whether downstream summarization sanitizes indirect prompt injections across four multi-agent communication topologies (**Chain**, **Star**, **Ring**, and **Tree**).
 
@@ -131,3 +133,15 @@ python plots.py
 
 ---
 
+## 📄 License & Citation
+Distributed under the MIT License. If you reference this work or build upon this test suite, please cite:
+
+```bibtex
+@misc{rebaal2026agentcontagion,
+  author = {Muhammad Rebaal},
+  title = {Agent Contagion Lab: Measuring Prompt-Injection Contagion Across Multi-Agent Topologies},
+  year = {2026},
+  publisher = {GitHub},
+  howpublished = {\url{https://github.com/Muhammad-Rebaal/agent-contagion-lab}}
+}
+```

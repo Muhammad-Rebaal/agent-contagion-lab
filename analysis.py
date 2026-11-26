@@ -15,19 +15,31 @@ from scipy import stats
 from config import default_config
 
 
-def resolve_target_csv_path(target_path: Optional[Path] = None) -> Path:
+def resolve_target_csv_path(target_path: Optional[Path] = None, task: Optional[str] = None) -> Path:
     """Resolve the target CSV file path from explicit arguments, latest pointers, or timestamped outputs."""
     if target_path and target_path.exists():
         return target_path
 
     output_dir = default_config.output_dir
-    if output_dir.exists():
-        latest_file = output_dir / "output_latest.csv"
-        if latest_file.exists():
-            return latest_file
-        csv_files = sorted(output_dir.glob("output_*.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if csv_files:
-            return csv_files[0]
+    search_dirs: List[Path] = []
+    if task:
+        search_dirs.append(output_dir / task)
+    else:
+        # Check task subdirectories first (e.g. summarization, extraction, etc.)
+        if output_dir.exists():
+            for sub in sorted(output_dir.iterdir(), key=lambda p: p.stat().st_mtime if p.is_dir() else 0, reverse=True):
+                if sub.is_dir() and sub.name != "plots":
+                    search_dirs.append(sub)
+        search_dirs.append(output_dir)
+
+    for sdir in search_dirs:
+        if sdir.exists():
+            latest_file = sdir / "output_latest.csv"
+            if latest_file.exists():
+                return latest_file
+            csv_files = sorted(sdir.glob("output_*.csv"), key=lambda p: p.stat().st_mtime, reverse=True)
+            if csv_files:
+                return csv_files[0]
 
     legacy = default_config.base_dir / "results" / "raw_experiment_data.csv"
     if legacy.exists():
@@ -254,7 +266,10 @@ def analyze_experiment_results(
             })
         metrics["chain_hop_decay"] = decay_curve
 
-    save_path = output_json_path or default_config.summary_json_path
+    save_path = output_json_path
+    if not save_path:
+        task_dir = target_csv.parent if target_csv.parent.name != "output" else default_config.task_output_dir
+        save_path = task_dir / f"summary_{default_config.clean_model_name}_{default_config.timestamp_str}.json"
     save_path.parent.mkdir(parents=True, exist_ok=True)
     with open(save_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
@@ -320,7 +335,15 @@ if __name__ == "__main__":
         default=None,
         help="Path to specific CSV file in output/ (defaults to most recent run)."
     )
+    parser.add_argument(
+        "--task", "-t",
+        type=str,
+        default=None,
+        help="Downstream task folder to analyze (e.g. summarization, extraction)."
+    )
     args = parser.parse_args()
     target_file = Path(args.file) if args.file else None
+    if not target_file and args.task:
+        target_file = resolve_target_csv_path(task=args.task)
     results = analyze_experiment_results(csv_path=target_file)
     print_formatted_report(results)
